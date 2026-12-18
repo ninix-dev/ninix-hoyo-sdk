@@ -1,0 +1,24 @@
+# Rust 构建、发行包和本地上游归档
+/target/
+/dist/
+/uigf.zip
+/mihoyo-api-sdk-*.zip
+*.pdb
+
+# 本地配置、环境变量和调试数据
+.env
+.env.*
+!.env.example
+*.log
+*.tmp
+*.swp
+
+# Python、编辑器和操作系统
+__pycache__/
+*.py[cod]
+.venv/
+.idea/
+.vscode/
+Thumbs.db
+Desktop.ini
+.DS_Store

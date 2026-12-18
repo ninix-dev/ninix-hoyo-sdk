@@ -1,0 +1,143 @@
+// 版权所有 © Microsoft Corporation，保留所有权利。
+// 本文件使用 MIT 许可证，原始声明见 NOTICE。
+//
+// 本文件由 Microsoft (R) Rust 代码生成器生成，请勿手动编辑。
+
+use crate::models::{CommunityUser, JsonObject};
+use azure_core::{Value, fmt::SafeDebug};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+
+#[derive(Clone, Default, Deserialize, SafeDebug, Serialize)]
+pub struct FavoritePostRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub is_cancel: Option<bool>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub post_id: Option<String>,
+}
+
+#[derive(Clone, Default, Deserialize, SafeDebug, Serialize)]
+#[non_exhaustive]
+pub struct Forum {
+    /// 保留未显式声明的其他属性。
+    #[serde(flatten)]
+    pub additional_properties: Option<HashMap<String, Value>>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub game_id: Option<i32>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub id: Option<i32>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+}
+
+#[derive(Clone, Default, Deserialize, SafeDebug, Serialize)]
+#[non_exhaustive]
+pub struct ForumList {
+    /// 保留未显式声明的其他属性。
+    #[serde(flatten)]
+    pub additional_properties: Option<HashMap<String, Value>>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub list: Option<Vec<Forum>>,
+}
+
+#[derive(Clone, Default, Deserialize, SafeDebug, Serialize)]
+pub struct LikePostRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub is_cancel: Option<bool>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub post_id: Option<String>,
+}
+
+#[derive(Clone, Default, Deserialize, SafeDebug, Serialize)]
+pub struct LunaCheckInRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub act_id: Option<String>,
+
+    /// 保留未显式声明的其他属性。
+    #[serde(flatten)]
+    pub additional_properties: Option<HashMap<String, Value>>,
+}
+
+#[derive(Clone, Default, Deserialize, SafeDebug, Serialize)]
+#[non_exhaustive]
+pub struct Post {
+    /// 保留未显式声明的其他属性。
+    #[serde(flatten)]
+    pub additional_properties: Option<HashMap<String, Value>>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content: Option<String>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<i64>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub images: Option<Vec<JsonObject>>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub post_id: Option<String>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subject: Option<String>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user: Option<CommunityUser>,
+}
+
+#[derive(Clone, Default, Deserialize, SafeDebug, Serialize)]
+#[non_exhaustive]
+pub struct PostList {
+    /// 保留未显式声明的其他属性。
+    #[serde(flatten)]
+    pub additional_properties: Option<HashMap<String, Value>>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub is_last: Option<bool>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_id: Option<String>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub list: Option<Vec<Post>>,
+}
+
+#[derive(Clone, Default, Deserialize, SafeDebug, Serialize)]
+pub struct SignInRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gids: Option<i32>,
+}
+
+#[derive(Clone, Default, Deserialize, SafeDebug, Serialize)]
+pub struct VerificationCreateRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub action_type: Option<String>,
+
+    /// 保留未显式声明的其他属性。
+    #[serde(flatten)]
+    pub additional_properties: Option<HashMap<String, Value>>,
+}
+
+#[derive(Clone, Default, Deserialize, SafeDebug, Serialize)]
+pub struct VerificationSubmitRequest {
+    /// 保留未显式声明的其他属性。
+    #[serde(flatten)]
+    pub additional_properties: Option<HashMap<String, Value>>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub challenge: Option<String>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seccode: Option<String>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub validate: Option<String>,
+}

@@ -1,0 +1,243 @@
+// 版权所有 © Microsoft Corporation，保留所有权利。
+// 本文件使用 MIT 许可证，原始声明见 NOTICE。
+//
+// 本文件由 Microsoft (R) Rust 代码生成器生成，请勿手动编辑。
+
+use crate::{
+    community::generated::models::{
+        CommunityFeedApiClientGetHotForumPostsOptions,
+        CommunityFeedApiClientGetLotteryUserShowOptions, CommunityFeedApiClientGetNewsOptions,
+        CommunityFeedApiClientGetRecentForumPostsOptions, CommunityFeedApiClientGetTimelineOptions,
+    },
+    models::{ApiResponseJsonObject, ApiResponsePostList},
+};
+use azure_core::{
+    Result,
+    error::CheckSuccessOptions,
+    http::{Method, Pipeline, PipelineSendOptions, Request, Response, Url, UrlExt},
+    tracing,
+};
+
+#[tracing::client]
+pub struct CommunityFeedApiClient {
+    pub(crate) endpoint: Url,
+    pub(crate) pipeline: Pipeline,
+}
+
+impl CommunityFeedApiClient {
+    /// 返回此客户端使用的服务地址。
+    pub fn endpoint(&self) -> &Url {
+        &self.endpoint
+    }
+
+    ///
+    /// # 参数
+    ///
+    /// * `options` 为本次请求的可选参数。
+    #[tracing::function("UIGF.Mihoyo.Community.FeedApi.getHotForumPosts")]
+    pub async fn get_hot_forum_posts(
+        &self,
+        gids: &str,
+        options: Option<CommunityFeedApiClientGetHotForumPostsOptions<'_>>,
+    ) -> Result<Response<ApiResponsePostList>> {
+        let options = options.unwrap_or_default();
+        let ctx = options.method_options.context.to_borrowed();
+        let mut url = self.endpoint.clone();
+        url.append_path("/painter/wapi/getHotForumPostList");
+        let mut query_builder = url.query_builder();
+        query_builder.set_pair("gids", gids);
+        if let Some(last_id) = options.last_id.as_ref() {
+            query_builder.set_pair("last_id", last_id);
+        }
+        if let Some(offset) = options.offset {
+            query_builder.set_pair("offset", offset.to_string());
+        }
+        if let Some(size) = options.size {
+            query_builder.set_pair("size", size.to_string());
+        }
+        query_builder.build();
+        let mut request = Request::new(url, Method::Get);
+        request.insert_header("accept", "application/json");
+        let rsp = self
+            .pipeline
+            .send(
+                &ctx,
+                &mut request,
+                Some(PipelineSendOptions {
+                    check_success: CheckSuccessOptions {
+                        success_codes: &[200],
+                    },
+                    ..Default::default()
+                }),
+            )
+            .await?;
+        Ok(rsp.into())
+    }
+
+    ///
+    /// # 参数
+    ///
+    /// * `options` 为本次请求的可选参数。
+    #[tracing::function("UIGF.Mihoyo.Community.FeedApi.getLotteryUserShow")]
+    pub async fn get_lottery_user_show(
+        &self,
+        lottery_id: &str,
+        options: Option<CommunityFeedApiClientGetLotteryUserShowOptions<'_>>,
+    ) -> Result<Response<ApiResponseJsonObject>> {
+        let options = options.unwrap_or_default();
+        let ctx = options.method_options.context.to_borrowed();
+        let mut url = self.endpoint.clone();
+        url.append_path("/painter/wapi/lotteryUserShow");
+        let mut query_builder = url.query_builder();
+        query_builder.set_pair("lottery_id", lottery_id);
+        query_builder.build();
+        let mut request = Request::new(url, Method::Get);
+        request.insert_header("accept", "application/json");
+        let rsp = self
+            .pipeline
+            .send(
+                &ctx,
+                &mut request,
+                Some(PipelineSendOptions {
+                    check_success: CheckSuccessOptions {
+                        success_codes: &[200],
+                    },
+                    ..Default::default()
+                }),
+            )
+            .await?;
+        Ok(rsp.into())
+    }
+
+    ///
+    /// # 参数
+    ///
+    /// * `options` 为本次请求的可选参数。
+    #[tracing::function("UIGF.Mihoyo.Community.FeedApi.getNews")]
+    pub async fn get_news(
+        &self,
+        gids: &str,
+        options: Option<CommunityFeedApiClientGetNewsOptions<'_>>,
+    ) -> Result<Response<ApiResponsePostList>> {
+        let options = options.unwrap_or_default();
+        let ctx = options.method_options.context.to_borrowed();
+        let mut url = self.endpoint.clone();
+        url.append_path("/painter/wapi/getNewsList");
+        let mut query_builder = url.query_builder();
+        query_builder.set_pair("gids", gids);
+        if let Some(last_id) = options.last_id.as_ref() {
+            query_builder.set_pair("last_id", last_id);
+        }
+        if let Some(offset) = options.offset {
+            query_builder.set_pair("offset", offset.to_string());
+        }
+        if let Some(size) = options.size {
+            query_builder.set_pair("size", size.to_string());
+        }
+        query_builder.build();
+        let mut request = Request::new(url, Method::Get);
+        request.insert_header("accept", "application/json");
+        let rsp = self
+            .pipeline
+            .send(
+                &ctx,
+                &mut request,
+                Some(PipelineSendOptions {
+                    check_success: CheckSuccessOptions {
+                        success_codes: &[200],
+                    },
+                    ..Default::default()
+                }),
+            )
+            .await?;
+        Ok(rsp.into())
+    }
+
+    ///
+    /// # 参数
+    ///
+    /// * `options` 为本次请求的可选参数。
+    #[tracing::function("UIGF.Mihoyo.Community.FeedApi.getRecentForumPosts")]
+    pub async fn get_recent_forum_posts(
+        &self,
+        gids: &str,
+        options: Option<CommunityFeedApiClientGetRecentForumPostsOptions<'_>>,
+    ) -> Result<Response<ApiResponsePostList>> {
+        let options = options.unwrap_or_default();
+        let ctx = options.method_options.context.to_borrowed();
+        let mut url = self.endpoint.clone();
+        url.append_path("/painter/wapi/getRecentForumPostList");
+        let mut query_builder = url.query_builder();
+        query_builder.set_pair("gids", gids);
+        if let Some(last_id) = options.last_id.as_ref() {
+            query_builder.set_pair("last_id", last_id);
+        }
+        if let Some(offset) = options.offset {
+            query_builder.set_pair("offset", offset.to_string());
+        }
+        if let Some(size) = options.size {
+            query_builder.set_pair("size", size.to_string());
+        }
+        query_builder.build();
+        let mut request = Request::new(url, Method::Get);
+        request.insert_header("accept", "application/json");
+        let rsp = self
+            .pipeline
+            .send(
+                &ctx,
+                &mut request,
+                Some(PipelineSendOptions {
+                    check_success: CheckSuccessOptions {
+                        success_codes: &[200],
+                    },
+                    ..Default::default()
+                }),
+            )
+            .await?;
+        Ok(rsp.into())
+    }
+
+    ///
+    /// # 参数
+    ///
+    /// * `options` 为本次请求的可选参数。
+    #[tracing::function("UIGF.Mihoyo.Community.FeedApi.getTimeline")]
+    pub async fn get_timeline(
+        &self,
+        gids: &str,
+        options: Option<CommunityFeedApiClientGetTimelineOptions<'_>>,
+    ) -> Result<Response<ApiResponsePostList>> {
+        let options = options.unwrap_or_default();
+        let ctx = options.method_options.context.to_borrowed();
+        let mut url = self.endpoint.clone();
+        url.append_path("/painter/wapi/getTimelineList");
+        let mut query_builder = url.query_builder();
+        query_builder.set_pair("gids", gids);
+        if let Some(last_id) = options.last_id.as_ref() {
+            query_builder.set_pair("last_id", last_id);
+        }
+        if let Some(offset) = options.offset {
+            query_builder.set_pair("offset", offset.to_string());
+        }
+        if let Some(size) = options.size {
+            query_builder.set_pair("size", size.to_string());
+        }
+        query_builder.build();
+        let mut request = Request::new(url, Method::Get);
+        request.insert_header("accept", "application/json");
+        let rsp = self
+            .pipeline
+            .send(
+                &ctx,
+                &mut request,
+                Some(PipelineSendOptions {
+                    check_success: CheckSuccessOptions {
+                        success_codes: &[200],
+                    },
+                    ..Default::default()
+                }),
+            )
+            .await?;
+        Ok(rsp.into())
+    }
+}

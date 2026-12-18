@@ -1,0 +1,193 @@
+// 版权所有 © Microsoft Corporation，保留所有权利。
+// 本文件使用 MIT 许可证，原始声明见 NOTICE。
+//
+// 本文件由 Microsoft (R) Rust 代码生成器生成，请勿手动编辑。
+
+use crate::{
+    game::{
+        account::generated::models::{
+            GameAccountCultivationApiClientBatchComputeOptions,
+            GameAccountCultivationApiClientListAvatarsOptions,
+            GameAccountCultivationApiClientListWeaponsOptions,
+            GameAccountCultivationApiClientSyncAvatarListOptions,
+        },
+        models::CalculateRequest,
+    },
+    models::ApiResponseJsonObject,
+};
+use azure_core::{
+    Result,
+    error::CheckSuccessOptions,
+    http::{Method, Pipeline, PipelineSendOptions, Request, RequestContent, Response, Url, UrlExt},
+    tracing,
+};
+
+#[tracing::client]
+pub struct GameAccountCultivationApiClient {
+    pub(crate) endpoint: Url,
+    pub(crate) pipeline: Pipeline,
+}
+
+impl GameAccountCultivationApiClient {
+    /// 返回此客户端使用的服务地址。
+    pub fn endpoint(&self) -> &Url {
+        &self.endpoint
+    }
+
+    /// 批量计算角色和武器的材料消耗。
+    ///
+    /// # 参数
+    ///
+    /// * `options` 为本次请求的可选参数。
+    #[tracing::function("UIGF.Mihoyo.Game.Account.CultivationApi.batchCompute")]
+    pub async fn batch_compute(
+        &self,
+        cookie: String,
+        body: RequestContent<CalculateRequest>,
+        options: Option<GameAccountCultivationApiClientBatchComputeOptions<'_>>,
+    ) -> Result<Response<ApiResponseJsonObject>> {
+        let options = options.unwrap_or_default();
+        let ctx = options.method_options.context.to_borrowed();
+        let mut url = self.endpoint.clone();
+        url.append_path("/event/e20200928calculate/v3/batch_compute");
+        let mut request = Request::new(url, Method::Post);
+        request.insert_header("accept", "application/json");
+        request.insert_header("content-type", "application/json");
+        request.insert_header("cookie", cookie);
+        if let Some(ds) = options.ds.as_ref() {
+            request.insert_header("ds", ds);
+        }
+        request.set_body(body);
+        let rsp = self
+            .pipeline
+            .send(
+                &ctx,
+                &mut request,
+                Some(PipelineSendOptions {
+                    check_success: CheckSuccessOptions {
+                        success_codes: &[200],
+                    },
+                    ..Default::default()
+                }),
+            )
+            .await?;
+        Ok(rsp.into())
+    }
+
+    ///
+    /// # 参数
+    ///
+    /// * `options` 为本次请求的可选参数。
+    #[tracing::function("UIGF.Mihoyo.Game.Account.CultivationApi.listAvatars")]
+    pub async fn list_avatars(
+        &self,
+        cookie: String,
+        body: RequestContent<CalculateRequest>,
+        options: Option<GameAccountCultivationApiClientListAvatarsOptions<'_>>,
+    ) -> Result<Response<ApiResponseJsonObject>> {
+        let options = options.unwrap_or_default();
+        let ctx = options.method_options.context.to_borrowed();
+        let mut url = self.endpoint.clone();
+        url.append_path("/event/e20200928calculate/v1/avatar/list");
+        let mut request = Request::new(url, Method::Post);
+        request.insert_header("accept", "application/json");
+        request.insert_header("content-type", "application/json");
+        request.insert_header("cookie", cookie);
+        if let Some(ds) = options.ds.as_ref() {
+            request.insert_header("ds", ds);
+        }
+        request.set_body(body);
+        let rsp = self
+            .pipeline
+            .send(
+                &ctx,
+                &mut request,
+                Some(PipelineSendOptions {
+                    check_success: CheckSuccessOptions {
+                        success_codes: &[200],
+                    },
+                    ..Default::default()
+                }),
+            )
+            .await?;
+        Ok(rsp.into())
+    }
+
+    ///
+    /// # 参数
+    ///
+    /// * `options` 为本次请求的可选参数。
+    #[tracing::function("UIGF.Mihoyo.Game.Account.CultivationApi.listWeapons")]
+    pub async fn list_weapons(
+        &self,
+        cookie: String,
+        body: RequestContent<CalculateRequest>,
+        options: Option<GameAccountCultivationApiClientListWeaponsOptions<'_>>,
+    ) -> Result<Response<ApiResponseJsonObject>> {
+        let options = options.unwrap_or_default();
+        let ctx = options.method_options.context.to_borrowed();
+        let mut url = self.endpoint.clone();
+        url.append_path("/event/e20200928calculate/v1/weapon/list");
+        let mut request = Request::new(url, Method::Post);
+        request.insert_header("accept", "application/json");
+        request.insert_header("content-type", "application/json");
+        request.insert_header("cookie", cookie);
+        if let Some(ds) = options.ds.as_ref() {
+            request.insert_header("ds", ds);
+        }
+        request.set_body(body);
+        let rsp = self
+            .pipeline
+            .send(
+                &ctx,
+                &mut request,
+                Some(PipelineSendOptions {
+                    check_success: CheckSuccessOptions {
+                        success_codes: &[200],
+                    },
+                    ..Default::default()
+                }),
+            )
+            .await?;
+        Ok(rsp.into())
+    }
+
+    ///
+    /// # 参数
+    ///
+    /// * `options` 为本次请求的可选参数。
+    #[tracing::function("UIGF.Mihoyo.Game.Account.CultivationApi.syncAvatarList")]
+    pub async fn sync_avatar_list(
+        &self,
+        cookie: String,
+        body: RequestContent<CalculateRequest>,
+        options: Option<GameAccountCultivationApiClientSyncAvatarListOptions<'_>>,
+    ) -> Result<Response<ApiResponseJsonObject>> {
+        let options = options.unwrap_or_default();
+        let ctx = options.method_options.context.to_borrowed();
+        let mut url = self.endpoint.clone();
+        url.append_path("/event/e20200928calculate/v1/sync/avatar/list");
+        let mut request = Request::new(url, Method::Post);
+        request.insert_header("accept", "application/json");
+        request.insert_header("content-type", "application/json");
+        request.insert_header("cookie", cookie);
+        if let Some(ds) = options.ds.as_ref() {
+            request.insert_header("ds", ds);
+        }
+        request.set_body(body);
+        let rsp = self
+            .pipeline
+            .send(
+                &ctx,
+                &mut request,
+                Some(PipelineSendOptions {
+                    check_success: CheckSuccessOptions {
+                        success_codes: &[200],
+                    },
+                    ..Default::default()
+                }),
+            )
+            .await?;
+        Ok(rsp.into())
+    }
+}

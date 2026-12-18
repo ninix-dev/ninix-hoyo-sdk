@@ -1,0 +1,94 @@
+// 版权所有 © Microsoft Corporation，保留所有权利。
+// 本文件使用 MIT 许可证，原始声明见 NOTICE。
+//
+// 本文件由 Microsoft (R) Rust 代码生成器生成，请勿手动编辑。
+
+use crate::game::genshin::dispatch::{
+    current_region::generated::models::CurrentRegionCurrentRegionApiClientQueryOptions,
+    models::SignedDispatchResponse,
+};
+use azure_core::{
+    Result,
+    error::CheckSuccessOptions,
+    http::{Method, Pipeline, PipelineSendOptions, Request, Response, Url, UrlExt},
+    tracing,
+};
+
+#[tracing::client]
+pub struct CurrentRegionCurrentRegionApiClient {
+    pub(crate) endpoint: Url,
+    pub(crate) pipeline: Pipeline,
+}
+
+impl CurrentRegionCurrentRegionApiClient {
+    /// 返回此客户端使用的服务地址。
+    pub fn endpoint(&self) -> &Url {
+        &self.endpoint
+    }
+
+    ///
+    /// # 参数
+    ///
+    /// * `options` 为本次请求的可选参数。
+    #[tracing::function("UIGF.Mihoyo.Game.Genshin.Dispatch.CurrentRegion.CurrentRegionApi.query")]
+    pub async fn query(
+        &self,
+        options: Option<CurrentRegionCurrentRegionApiClientQueryOptions<'_>>,
+    ) -> Result<Response<SignedDispatchResponse>> {
+        let options = options.unwrap_or_default();
+        let ctx = options.method_options.context.to_borrowed();
+        let mut url = self.endpoint.clone();
+        url.append_path("/query_cur_region");
+        let mut query_builder = url.query_builder();
+        if let Some(account_type) = options.account_type.as_ref() {
+            query_builder.set_pair("account_type", account_type);
+        }
+        if let Some(aid) = options.aid.as_ref() {
+            query_builder.set_pair("aid", aid);
+        }
+        if let Some(binary) = options.binary.as_ref() {
+            query_builder.set_pair("binary", binary);
+        }
+        if let Some(channel_id) = options.channel_id.as_ref() {
+            query_builder.set_pair("channel_id", channel_id);
+        }
+        if let Some(dispatch_seed) = options.dispatch_seed.as_ref() {
+            query_builder.set_pair("dispatchSeed", dispatch_seed);
+        }
+        if let Some(key_id) = options.key_id.as_ref() {
+            query_builder.set_pair("key_id", key_id);
+        }
+        if let Some(lang) = options.lang.as_ref() {
+            query_builder.set_pair("lang", lang);
+        }
+        if let Some(platform) = options.platform.as_ref() {
+            query_builder.set_pair("platform", platform);
+        }
+        if let Some(sub_channel_id) = options.sub_channel_id.as_ref() {
+            query_builder.set_pair("sub_channel_id", sub_channel_id);
+        }
+        if let Some(time) = options.time.as_ref() {
+            query_builder.set_pair("time", time);
+        }
+        if let Some(version) = options.version.as_ref() {
+            query_builder.set_pair("version", version);
+        }
+        query_builder.build();
+        let mut request = Request::new(url, Method::Get);
+        request.insert_header("accept", "application/json");
+        let rsp = self
+            .pipeline
+            .send(
+                &ctx,
+                &mut request,
+                Some(PipelineSendOptions {
+                    check_success: CheckSuccessOptions {
+                        success_codes: &[200],
+                    },
+                    ..Default::default()
+                }),
+            )
+            .await?;
+        Ok(rsp.into())
+    }
+}
