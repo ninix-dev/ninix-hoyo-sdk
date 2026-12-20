@@ -7,6 +7,7 @@ use std::{collections::HashMap, io};
 
 pub const API_HOST: &str = "hyp-api.mihoyo.com";
 pub const CDN_HOST: &str = "launcher-webstatic.mihoyo.com";
+pub const GLOBAL_CDN_HOST: &str = "launcher-webstatic.hoyoverse.com";
 pub const LAUNCHER_JSON_LIMIT: u64 = 2 * 1024 * 1024;
 
 #[derive(Debug, thiserror::Error)]
@@ -26,13 +27,87 @@ pub enum Error {
     EmptyContent,
 }
 
+/// 启动器的产品目录独立于支持抽卡记录和社区接口的游戏。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LauncherGame {
+    Genshin,
+    StarRail,
+    Zenless,
+    Honkai3,
+    PetitPlanet,
+    NexusAnima,
+}
+
+impl From<Game> for LauncherGame {
+    fn from(game: Game) -> Self {
+        match game {
+            Game::Genshin => Self::Genshin,
+            Game::StarRail => Self::StarRail,
+            Game::Zenless => Self::Zenless,
+        }
+    }
+}
+
+impl LauncherGame {
+    pub const ALL: [Self; 6] = [
+        Self::Genshin,
+        Self::StarRail,
+        Self::Zenless,
+        Self::Honkai3,
+        Self::PetitPlanet,
+        Self::NexusAnima,
+    ];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Genshin => "1Z8W5NHUQb",
+            Self::StarRail => "64kMb5iAWu",
+            Self::Zenless => concat!("x6zn", "KlJ0xK"),
+            Self::Honkai3 => "osvnlOc0S8",
+            Self::PetitPlanet => "ERYDdvf0w8",
+            Self::NexusAnima => "m8TGERqknS",
+        }
+    }
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Genshin => "原神",
+            Self::StarRail => "崩坏：星穹铁道",
+            Self::Zenless => "绝区零",
+            Self::Honkai3 => "崩坏3",
+            Self::PetitPlanet => "星布谷地",
+            Self::NexusAnima => "崩坏：因缘精灵",
+        }
+    }
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Genshin => "genshin",
+            Self::StarRail => "star_rail",
+            Self::Zenless => "zenless",
+            Self::Honkai3 => "honkai3",
+            Self::PetitPlanet => "petit_planet",
+            Self::NexusAnima => "nexus_anima",
+        }
+    }
+
+    pub fn biz(self, global: bool) -> &'static str {
+        let (cn, overseas) = match self {
+            Self::Genshin => ("hk4e_cn", "hk4e_global"),
+            Self::StarRail => ("hkrpg_cn", "hkrpg_global"),
+            Self::Zenless => ("nap_cn", "nap_global"),
+            Self::Honkai3 => ("bh3_cn", "bh3_global"),
+            Self::PetitPlanet => ("hyg_cn", "hyg_global"),
+            Self::NexusAnima => ("abc_cn", "abc_global"),
+        };
+        if global { overseas } else { cn }
+    }
+}
+
 /// 国服启动器使用的游戏标识。
 pub fn game_id(game: Game) -> &'static str {
-    match game {
-        Game::Genshin => "1Z8W5NHUQb",
-        Game::StarRail => "64kMb5iAWu",
-        Game::Zenless => concat!("x6zn", "KlJ0xK"),
-    }
+    LauncherGame::from(game).id()
 }
 
 /// 启动器首页所需的三种公开请求。只有查询首页内容时才指定游戏。
@@ -53,22 +128,32 @@ impl LauncherRequest {
     }
 
     pub fn url(self) -> String {
-        let method = self.method();
-        let mut url = format!(
-            "https://{API_HOST}/hyp/hyp-connect/api/{method}?launcher_id=jGHBHlcOq1&language=zh-cn"
-        );
-        if let Self::Content(game) = self {
-            url.push_str("&game_id=");
-            url.push_str(game_id(game));
-        }
-        url
+        let game = match self {
+            Self::Content(game) => Some(game.into()),
+            _ => None,
+        };
+        launcher_url(self.method(), game)
     }
 }
 
-fn api(transport: &impl Transport, request: LauncherRequest) -> Result<Value, Error> {
-    let method = request.method();
+fn launcher_url(method: &str, game: Option<LauncherGame>) -> String {
+    let mut url = format!(
+        "https://{API_HOST}/hyp/hyp-connect/api/{method}?launcher_id=jGHBHlcOq1&language=zh-cn"
+    );
+    if let Some(game) = game {
+        url.push_str("&game_id=");
+        url.push_str(game.id());
+    }
+    url
+}
+
+fn api(
+    transport: &impl Transport,
+    method: &'static str,
+    game: Option<LauncherGame>,
+) -> Result<Value, Error> {
     let bytes = transport
-        .get(&request.url(), &[])
+        .get(&launcher_url(method, game), &[])
         .map_err(|source| Error::Request { method, source })?;
     if bytes.len() as u64 > LAUNCHER_JSON_LIMIT {
         return Err(Error::InvalidReply(method));
@@ -105,7 +190,7 @@ pub fn split_https(url: &str) -> Option<(&str, &str)> {
 /// 仅当媒体来自启动器的公开 CDN 且符合预期类型时，才返回文件扩展名。
 pub fn media_ext(url: &str, video: bool) -> Option<&str> {
     let (host, path) = split_https(url)?;
-    if host != CDN_HOST || !path.starts_with("/launcher-public/") {
+    if !matches!(host, CDN_HOST | GLOBAL_CDN_HOST) || !path.starts_with("/launcher-public/") {
         return None;
     }
     let (_, ext) = path.split(['?', '#']).next()?.rsplit_once('.')?;
@@ -170,10 +255,10 @@ pub struct Launcher {
     games: Value,
 }
 
-fn select_background(data: &Value, game: Game) -> Option<&Value> {
+fn select_background(data: &Value, game: LauncherGame) -> Option<&Value> {
     let entry = items(&data["game_info_list"])
         .iter()
-        .find(|v| v["game"]["id"] == game_id(game))?;
+        .find(|v| v["game"]["id"] == game.id())?;
     // 多个版本可能同时在线。优先选择有视频的完整条目，避免跨版本混用海报和遮罩。
     let mut choices = items(&entry["backgrounds"])
         .iter()
@@ -185,10 +270,14 @@ fn select_background(data: &Value, game: Game) -> Option<&Value> {
 }
 
 /// 依次请求首页、背景和游戏列表。首页请求失败时，若当前游戏有可用背景，仍会返回结果。
-pub fn launcher(transport: &impl Transport, game: Game) -> Result<Launcher, Error> {
-    let content = api(transport, LauncherRequest::Content(game)).and_then(|mut reply| {
+pub fn launcher(
+    transport: &impl Transport,
+    game: impl Into<LauncherGame>,
+) -> Result<Launcher, Error> {
+    let game = game.into();
+    let content = api(transport, "getGameContent", Some(game)).and_then(|mut reply| {
         let content = reply["content"].take();
-        if content["game"]["id"] != game_id(game) {
+        if content["game"]["id"] != game.id() {
             return Err(Error::GameMismatch);
         }
         if items(&content["posts"]).is_empty() && items(&content["banners"]).is_empty() {
@@ -196,14 +285,14 @@ pub fn launcher(transport: &impl Transport, game: Game) -> Result<Launcher, Erro
         }
         Ok(content)
     });
-    let basic = api(transport, LauncherRequest::BasicInfo).unwrap_or_default();
+    let basic = api(transport, LauncherRequest::BasicInfo.method(), None).unwrap_or_default();
     let background = select_background(&basic, game).cloned();
     let content = if background.is_some() {
         content.unwrap_or_default()
     } else {
         content?
     };
-    let games = api(transport, LauncherRequest::Games).unwrap_or_default();
+    let games = api(transport, LauncherRequest::Games.method(), None).unwrap_or_default();
     Ok(Launcher {
         content,
         background,
@@ -212,10 +301,28 @@ pub fn launcher(transport: &impl Transport, game: Game) -> Result<Launcher, Erro
 }
 
 impl Launcher {
-    pub fn display(&self, game: Game) -> Display<'_> {
+    /// 下载管理页仅获取游戏列表，不请求每款游戏的公告和背景。
+    pub fn directory(transport: &impl Transport) -> Result<Self, Error> {
+        Ok(Self {
+            games: api(transport, LauncherRequest::Games.method(), None)?,
+            content: Value::Null,
+            background: None,
+        })
+    }
+
+    /// 区分正式开放和预约。目录缺失时由调用方决定是否沿用缓存。
+    pub fn available(&self, game: LauncherGame) -> Option<bool> {
+        let item = items(&self.games["games"])
+            .iter()
+            .find(|v| v["id"] == game.id())?;
+        Some(item["display_status"].as_str()? == "LAUNCHER_GAME_DISPLAY_STATUS_AVAILABLE")
+    }
+
+    pub fn display(&self, game: impl Into<LauncherGame>) -> Display<'_> {
+        let game = game.into();
         let display = items(&self.games["games"])
             .iter()
-            .find(|v| v["id"] == game_id(game))
+            .find(|v| v["id"] == game.id())
             .map(|v| &v["display"])
             .unwrap_or(&Value::Null);
         Display {

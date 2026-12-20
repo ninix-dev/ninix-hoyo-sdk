@@ -122,3 +122,61 @@ fn official_catalogs_accept_only_first_party_icons() {
         ]
     );
 }
+
+#[test]
+fn launcher_only_games_use_their_own_id_and_directory_status() {
+    let transport = Mock::default();
+    let cases = [
+        (LauncherGame::Honkai3, "osvnlOc0S8", "bh3_cn"),
+        (LauncherGame::PetitPlanet, "ERYDdvf0w8", "hyg_cn"),
+        (LauncherGame::NexusAnima, "m8TGERqknS", "abc_cn"),
+    ];
+    let games: Vec<_> = cases
+        .iter()
+        .map(|(game, id, _)| {
+            let status = if *game == LauncherGame::NexusAnima {
+                "LAUNCHER_GAME_DISPLAY_STATUS_RESERVATION_ENABLED"
+            } else {
+                "LAUNCHER_GAME_DISPLAY_STATUS_AVAILABLE"
+            };
+            json!({"id":id,"display_status":status,"display":{"icon":{"url":game.key()}}})
+        })
+        .collect();
+    transport.reply(json!({"games":games}));
+    let directory = Launcher::directory(&transport).unwrap();
+    assert_eq!(transport.urls.borrow().len(), 1);
+    assert_eq!(directory.available(LauncherGame::Genshin), None);
+    for (game, id, biz) in cases {
+        assert_eq!(game.id(), id);
+        assert_eq!(game.biz(false), biz);
+        assert_eq!(directory.display(game).icon, game.key());
+        assert_eq!(
+            directory.available(game),
+            Some(game != LauncherGame::NexusAnima)
+        );
+        transport.reply(json!({"content":{"game":{"id":id},"posts":[{"title":game.title()}]}}));
+        let page = launcher(&transport, game).unwrap();
+        assert_eq!(page.posts().next().unwrap().title, game.title());
+        assert!(
+            transport
+                .urls
+                .borrow()
+                .iter()
+                .any(|url| url.ends_with(&format!("&game_id={id}")))
+        );
+    }
+    assert_eq!(
+        media_ext(
+            "https://launcher-webstatic.hoyoverse.com/launcher-public/logo.png",
+            false
+        ),
+        Some("png")
+    );
+    assert_eq!(
+        media_ext(
+            "https://launcher-webstatic.hoyoverse.com.example.org/launcher-public/logo.png",
+            false
+        ),
+        None
+    );
+}
