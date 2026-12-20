@@ -251,22 +251,19 @@ pub struct Display<'a> {
 #[derive(Debug)]
 pub struct Launcher {
     content: Value,
-    background: Option<Value>,
+    backgrounds: Vec<Value>,
     games: Value,
 }
 
-fn select_background(data: &Value, game: LauncherGame) -> Option<&Value> {
-    let entry = items(&data["game_info_list"])
+fn backgrounds(data: &Value, game: LauncherGame) -> Vec<Value> {
+    items(&data["game_info_list"])
         .iter()
-        .find(|v| v["game"]["id"] == game.id())?;
-    // 多个版本可能同时在线。优先选择有视频的完整条目，避免跨版本混用海报和遮罩。
-    let mut choices = items(&entry["backgrounds"])
-        .iter()
-        .filter(|v| media_ext(text(&v["background"]["url"]), false).is_some());
-    choices
-        .clone()
-        .find(|v| media_ext(text(&v["video"]["url"]), true).is_some())
-        .or_else(|| choices.next())
+        .find(|v| v["game"]["id"] == game.id())
+        .into_iter()
+        .flat_map(|entry| items(&entry["backgrounds"]))
+        .filter(|v| media_ext(text(&v["background"]["url"]), false).is_some())
+        .cloned()
+        .collect()
 }
 
 /// 依次请求首页、背景和游戏列表。首页请求失败时，若当前游戏有可用背景，仍会返回结果。
@@ -286,8 +283,8 @@ pub fn launcher(
         Ok(content)
     });
     let basic = api(transport, LauncherRequest::BasicInfo.method(), None).unwrap_or_default();
-    let background = select_background(&basic, game).cloned();
-    let content = if background.is_some() {
+    let backgrounds = backgrounds(&basic, game);
+    let content = if !backgrounds.is_empty() {
         content.unwrap_or_default()
     } else {
         content?
@@ -295,7 +292,7 @@ pub fn launcher(
     let games = api(transport, LauncherRequest::Games.method(), None).unwrap_or_default();
     Ok(Launcher {
         content,
-        background,
+        backgrounds,
         games,
     })
 }
@@ -306,7 +303,7 @@ impl Launcher {
         Ok(Self {
             games: api(transport, LauncherRequest::Games.method(), None)?,
             content: Value::Null,
-            background: None,
+            backgrounds: Vec::new(),
         })
     }
 
@@ -333,16 +330,25 @@ impl Launcher {
         }
     }
 
-    pub fn background(&self) -> Option<Background<'_>> {
-        let bg = self.background.as_ref()?;
-        let video = text(&bg["video"]["url"]);
-        Some(Background {
-            image: text(&bg["background"]["url"]),
-            video: media_ext(video, true).map(|_| video),
-            theme: text(&bg["theme"]["url"]),
-            icon: text(&bg["icon"]["url"]),
-            link: text(&bg["icon"]["link"]),
+    /// 按官方顺序保留各版本的海报、视频和图层。游戏目录封面另见 display。
+    pub fn backgrounds(&self) -> impl Iterator<Item = Background<'_>> {
+        self.backgrounds.iter().map(|bg| {
+            let video = text(&bg["video"]["url"]);
+            Background {
+                image: text(&bg["background"]["url"]),
+                video: media_ext(video, true).map(|_| video),
+                theme: text(&bg["theme"]["url"]),
+                icon: text(&bg["icon"]["url"]),
+                link: text(&bg["icon"]["link"]),
+            }
         })
+    }
+
+    /// 默认优先使用带视频的版本。
+    pub fn background(&self) -> Option<Background<'_>> {
+        self.backgrounds()
+            .find(|bg| bg.video.is_some())
+            .or_else(|| self.backgrounds().next())
     }
 
     pub fn posts(&self) -> impl Iterator<Item = Post<'_>> {

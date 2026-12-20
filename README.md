@@ -32,10 +32,12 @@ Ninix 使用 `default-features = false, features = ["uigf"]`，在工作线程�
 | 模块 | 应用调用方式 |
 | --- | --- |
 | `gacha` | `cache::Watcher::poll` 等待已获许可的安装出现新页面。`Grant::parse` 识别官方历史页链接和 `Grant::expose_for_storage` 返回的授权地址。`Pager::remember` 按 UID 注册已有记录，`fetch_next` 处理一页，`finish` 交付已完成的结果 |
-| `catalog` | `launcher` 返回首页、轮播、公告和媒体信息，`icons` 返回公开图鉴。媒体下载和本地缓存由宿主控制 |
+| `catalog` | `launcher` 返回首页、轮播、公告和多组官方背景，`icons` 返回公开图鉴。媒体下载和本地缓存由宿主控制 |
 | `ledger` | `Session::parse` 校验服务中心链接，`uid` 确认账号，`load` 查询所选类别，`next_cursor` 计算续页位置 |
 | `records` | `Session::parse` 分离战绩与启动授权。`public_profile`、`roles`、`record` 分别查询公开资料、绑定角色和战绩或札记。战绩接口按需调用底层 `ds`，使用该业务的固定签名配置。直接使用生成客户端时仍需自行配置签名 |
 | `launch` | `Session::authorize` 使用独立的 HTTPS POST 回调。宿主先确认启动权限并校验和锁定游戏程序，负责取消检查及续期结果的加密保存。一次性启动参数只交给本次选中的游戏 |
+
+`Launcher::backgrounds()` 按官方顺序列出当前游戏的可用版本背景。每组的海报、视频、图层和版本链接应配套使用。只需默认背景时，`Launcher::background()` 优先返回带视频的一组，没有视频时返回首组。游戏目录封面可从 `launcher.display(game).background` 单独读取。不同游戏和版本的背景数量可能不同。
 
 战绩、历史、流水、图鉴和头像请求可用 `checked_get` 校验地址和请求头。只有指定的战绩与绑定接口允许携带登录会话。启动器首页使用独立的公开传输。每次调用 `fetch_next` 前按 `Pager::delay` 等待并检查取消状态，更新进度时可读取 `progress` 和 `retries`。宿主可随时丢弃尚未完成的查询。
 

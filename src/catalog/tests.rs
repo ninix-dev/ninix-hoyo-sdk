@@ -71,12 +71,20 @@ fn only_a_trusted_background_for_this_game_can_replace_missing_content() {
 
     transport.reply(json!({"content":{"game":{"id":id}}}));
     transport.reply(json!({"game_info_list":[
-        {"game":{"id":id},"backgrounds":[{"background":{"url":cover}}]}
+        {"game":{"id":id},"backgrounds":[
+            {"background":{"url":cover}},
+            {"background":{"url":"https://example.test/foreign.jpg"}},
+            {"background":{"url":format!("{cover}?second")},"video":{"url":"https://launcher-webstatic.mihoyo.com/launcher-public/clip.webm"}}
+        ]}
     ]}));
     let page = launcher(&transport, Game::Genshin).unwrap();
     assert_eq!(page.posts().count(), 0);
-    assert_eq!(page.background().unwrap().image, cover);
-    assert!(page.background().unwrap().video.is_none());
+    let choices: Vec<_> = page.backgrounds().collect();
+    assert_eq!(choices.len(), 2);
+    assert_eq!(choices[0].image, cover);
+    assert!(choices[0].video.is_none());
+    assert_eq!(page.background().unwrap().image, choices[1].image);
+    assert!(page.background().unwrap().video.is_some());
 }
 
 #[test]
