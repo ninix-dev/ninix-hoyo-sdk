@@ -31,13 +31,23 @@ Ninix 使用 `default-features = false, features = ["uigf"]`，在工作线程�
 
 | 模块 | 应用调用方式 |
 | --- | --- |
-| `gacha` | `cache::Watcher::poll` 等待已获许可的安装出现新页面。`Grant::parse` 识别官方链接和旧版加密存档解密后的授权地址。`Pager::remember` 按 UID 注册已有记录，`fetch_next` 处理一页，`finish` 交付已完成的结果 |
+| `gacha` | `cache::Watcher::poll` 等待已获许可的安装出现新页面。`Grant::parse` 识别官方历史页链接和 `Grant::expose_for_storage` 返回的授权地址。`Pager::remember` 按 UID 注册已有记录，`fetch_next` 处理一页，`finish` 交付已完成的结果 |
 | `catalog` | `launcher` 返回首页、轮播、公告和媒体信息，`icons` 返回公开图鉴。媒体下载和本地缓存由宿主控制 |
 | `ledger` | `Session::parse` 校验服务中心链接，`uid` 确认账号，`load` 查询所选类别，`next_cursor` 计算续页位置 |
 | `records` | `Session::parse` 分离战绩与启动授权。`public_profile`、`roles`、`record` 分别查询公开资料、绑定角色和战绩或札记。战绩接口按需调用底层 `ds`，使用该业务的固定签名配置。直接使用生成客户端时仍需自行配置签名 |
 | `launch` | `Session::authorize` 使用独立的 HTTPS POST 回调。宿主先确认启动权限并校验和锁定游戏程序，负责取消检查及续期结果的加密保存。一次性启动参数只交给本次选中的游戏 |
 
 战绩、历史、流水、图鉴和头像请求可用 `checked_get` 校验地址和请求头。只有指定的战绩与绑定接口允许携带登录会话。启动器首页使用独立的公开传输。每次调用 `fetch_next` 前按 `Pager::delay` 等待并检查取消状态，更新进度时可读取 `progress` 和 `retries`。宿主可随时丢弃尚未完成的查询。
+
+打开国服战绩页时，宿主在首次导航前将 WebView2 的 `UserAgent` 设为 `records::user_agent()`，为指定的米游社顶层战绩页注册客户端回调。用 `getHTTPRequestHeaders` 提供战绩设备信息，收到 `getDS` 或 `getDS2` 时将方法名和原始 `payload` 交给 `records::web_bridge_ds`，再把结果传回页面。请保留网页生成的签名。`records::web_record_ds` 可为缺少签名的受信请求提供兼容处理。脚本不接收登录令牌。米游社网页登录保留浏览器默认 UA。
+
+宿主可将已注册的 `records::Device` 传给 `records::record_with_device`。原生战绩、便笺和月报使用该设备的 ID、指纹、型号、名称、系统版本和对应的 UA。绑定角色和公开资料不携带设备信息。使用 `records::record` 或传入 `None` 时，战绩和绳网月报仅使用登录会话中成对的 `_MHYUUID` 与 `DEVICEFP`。请分开加密保存设备资料与账号会话，避免记录原文。
+
+战绩查询返回 5003 时，`MissingDevice` 表示缺少设备字段，可提示用户更新战绩设备指纹。`Restricted` 表示查询受限。1034、10035、10041 和 10053 对应 `Verification`。这三类错误都应保留已登录账号。验证码由官方页面决定是否弹出，例如 5003 和 10041 可能只显示风险提示。
+
+原神的旅行者札记使用 1 至 12 的月份，星穹铁道的开拓月历和绝区零的绳网月报使用六位年月 `YYYYMM`。汇总传 `0` 查询当月，明细传具体月份。模拟宇宙和异相仲裁在一次响应中包含多个周期，危局强袭战按当期或上期分别请求。
+
+`records` 只发送 GET 请求，不申请或提交验证码，也不会自动重试。用户主动选择查看时，宿主打开对应的米游社官方页面，由用户按页面提示操作。用户返回并刷新时，宿主用同一份设备信息再次查询战绩。
 
 ## 查询抽卡记录
 

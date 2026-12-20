@@ -69,7 +69,7 @@ fn generated_nonces_have_the_shape_each_generation_requires() {
 
         let v2 = create(&DsSigningOptions::new(SALT, DsGeneration::V2)).expect("V2 signing");
         let nonce: u32 = v2.nonce.parse().expect("numeric V2 nonce");
-        assert!((100_000..=200_000).contains(&nonce));
+        assert!((100_000..200_000).contains(&nonce));
     }
 }
 

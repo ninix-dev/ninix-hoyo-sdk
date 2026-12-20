@@ -171,6 +171,11 @@ impl std::fmt::Debug for DsSignature {
 
 /// 生成 DS 请求头，并返回用于复核签名的输入和结果。
 pub fn create(options: &DsSigningOptions) -> Result<DsSignature, DsError> {
+    create_with_canonical_query(options, &canonicalize_query(options.query.as_deref().unwrap_or_default()))
+}
+
+// H5 传入键值对象。解码后参数值本身可能包含 &，不能再按 URL 分隔符拆分排序。
+pub(crate) fn create_with_canonical_query(options: &DsSigningOptions, query: &str) -> Result<DsSignature, DsError> {
     if options.salt.is_empty() {
         return Err(DsError::MissingSalt);
     }
@@ -185,11 +190,7 @@ pub fn create(options: &DsSigningOptions) -> Result<DsSignature, DsError> {
     let prefix = format!("salt={}&t={timestamp}&r={nonce}", options.salt);
     let payload = match options.generation {
         DsGeneration::V1 => prefix,
-        DsGeneration::V2 => format!(
-            "{prefix}&b={}&q={}",
-            options.body.as_deref().unwrap_or_default(),
-            canonicalize_query(options.query.as_deref().unwrap_or_default()),
-        ),
+        DsGeneration::V2 => format!("{prefix}&b={}&q={query}", options.body.as_deref().unwrap_or_default()),
     };
     let digest = format!("{:x}", md5::compute(payload.as_bytes()));
 
@@ -329,7 +330,7 @@ fn create_nonce(generation: DsGeneration) -> Result<String, DsError> {
             let mut bytes = [0u8; 4];
             getrandom::fill(&mut bytes).map_err(|_| DsError::Entropy)?;
             let value = u32::from_le_bytes(bytes);
-            Ok((100_000 + (value % 100_001)).to_string())
+            Ok((100_000 + (value % 100_000)).to_string())
         }
     }
 }

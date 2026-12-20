@@ -2,14 +2,19 @@
 use crate::{catalog, gacha, ledger};
 use url::{Position, Url};
 
-pub(crate) fn avatar_host(host: &str) -> bool {
-    matches!(
-        host,
-        "act-webstatic.mihoyo.com"
+/// 战绩中的头像也可能使用公开角色图鉴的资源路径。
+pub(crate) fn avatar_source(url: &Url) -> bool {
+    match url.host_str() {
+        Some("uploadstatic.mihoyo.com") => url.path().starts_with("/hk4e/e20200928calculate/"),
+        Some("fastcdn.mihoyo.com") => url.path().starts_with("/static-resource-v2/"),
+        Some(
+            "act-webstatic.mihoyo.com"
             | "upload-bbs.miyoushe.com"
             | "upload-bbs.mihoyo.com"
-            | "webstatic.mihoyo.com"
-    )
+            | "webstatic.mihoyo.com",
+        ) => true,
+        _ => false,
+    }
 }
 
 fn endpoint(url: &Url) -> Option<bool> {
@@ -31,16 +36,10 @@ fn endpoint(url: &Url) -> Option<bool> {
             return Some(false);
         }
     }
-    let public = match url.host_str()? {
-        "uploadstatic.mihoyo.com" => url.path().starts_with("/hk4e/e20200928calculate/"),
-        "fastcdn.mihoyo.com" => url.path().starts_with("/static-resource-v2/"),
-        host if avatar_host(host) => true,
-        _ => {
-            matches!(url.as_str(), catalog::GENSHIN_ICONS | catalog::RAIL_ICONS)
-                || gacha::is_endpoint(base)
-                || ledger::is_endpoint(base)
-        }
-    };
+    let public = avatar_source(url)
+        || matches!(url.as_str(), catalog::GENSHIN_ICONS | catalog::RAIL_ICONS)
+        || gacha::is_endpoint(base)
+        || ledger::is_endpoint(base);
     public.then_some(false)
 }
 
@@ -52,6 +51,10 @@ pub fn checked_get(raw: &str, headers: &[(&str, &str)]) -> Option<Url> {
     }
     let url = Url::parse(raw).ok()?;
     let session_allowed = endpoint(&url)?;
+    #[cfg(feature = "uigf")]
+    let device_allowed = session_allowed && &url[..Position::AfterPath] != crate::records::BINDING;
+    #[cfg(not(feature = "uigf"))]
+    let device_allowed = false;
     for (k, v) in headers {
         let key = k.to_ascii_lowercase();
         let common = matches!(key.as_str(), "accept" | "user-agent" | "referer");
@@ -67,7 +70,16 @@ pub fn checked_get(raw: &str, headers: &[(&str, &str)]) -> Option<Url> {
                     | "x-rpc-language"
                     | "x-rpc-channel"
             );
-        if !(common || private)
+        let device = device_allowed
+            && matches!(
+                key.as_str(),
+                "x-rpc-device_id"
+                    | "x-rpc-device_fp"
+                    | "x-rpc-device_model"
+                    | "x-rpc-device_name"
+                    | "x-rpc-sys_version"
+            );
+        if !(common || private || device)
             || v.len() > 16384
             || !v.is_ascii()
             || v.bytes().any(|b| b.is_ascii_control())
