@@ -45,6 +45,8 @@ Ninix 使用 `default-features = false, features = ["uigf"]`，在工作线程�
 
 宿主可将已注册的 `records::Device` 传给 `records::record_with_device`。原生战绩、便笺和月报使用该设备的 ID、指纹、型号、名称、系统版本和对应的 UA。绑定角色和公开资料不携带设备信息。使用 `records::record` 或传入 `None` 时，战绩和绳网月报仅使用登录会话中成对的 `_MHYUUID` 与 `DEVICEFP`。请分开加密保存设备资料与账号会话，避免记录原文。
 
+`records::notes::DailyNote::parse(game, &data)` 接收 `record` 返回的便笺数据，也可以读取备份中单条战绩的 `data`。体力、每日进度和派遣使用通用字段，各游戏特有的资源在 `Details` 中。星穹铁道的 `StarRail::period_score` 只读共享周期积分，缺少上限时保留 `None`，由应用决定展示方式。`records::roster` 和 `records::Avatar::parse` 可用于关联角色总览与阵容。
+
 战绩查询返回 5003 时，`MissingDevice` 表示缺少设备字段，可提示用户更新战绩设备指纹。`Restricted` 表示查询受限。1034、10035、10041 和 10053 对应 `Verification`。这三类错误都应保留已登录账号。验证码由官方页面决定是否弹出，例如 5003 和 10041 可能只显示风险提示。
 
 原神的旅行者札记使用 1 至 12 的月份，星穹铁道的开拓月历和绝区零的绳网月报使用六位年月 `YYYYMM`。汇总传 `0` 查询当月，明细传具体月份。模拟宇宙和异相仲裁在一次响应中包含多个周期，危局强袭战按当期或上期分别请求。

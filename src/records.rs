@@ -5,6 +5,10 @@ use crate::{Game, Transport, ds};
 use serde_json::Value;
 use std::collections::HashSet;
 
+mod avatar;
+pub mod notes;
+pub use avatar::{Avatar, avatar_id, avatars, display_name, role_avatar, roster};
+
 #[cfg(test)]
 mod tests;
 
@@ -218,6 +222,18 @@ fn decode_response(bytes: &[u8]) -> Result<Value, Error> {
     let mut response: Value = serde_json::from_slice(bytes).map_err(|_| Error::InvalidResponse)?;
     check_response(&response)?;
     Ok(response["data"].take())
+}
+
+fn list(v: &Value) -> &[Value] {
+    v.as_array().map(Vec::as_slice).unwrap_or_default()
+}
+
+fn first<'a>(values: &[&'a Value]) -> &'a Value {
+    values
+        .iter()
+        .copied()
+        .find(|v| !v.is_null() && v.as_str() != Some(""))
+        .unwrap_or(&Value::Null)
 }
 
 fn text(value: &Value) -> String {
