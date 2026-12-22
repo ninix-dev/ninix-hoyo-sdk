@@ -87,6 +87,73 @@ fn calendars_and_landing_pages_are_public_and_scoped() {
 }
 
 #[test]
+fn empty_role_echo_keeps_the_selected_genshin_role() {
+    let client = CheckIn::new(Game::Genshin, "100000001", "cn_gf01", COOKIE).unwrap();
+    let mut calls = 0;
+    let result = client.sign(day(), |req| {
+        calls += 1;
+        if calls == 2 {
+            let payload: Value = serde_json::from_slice(req.body.unwrap()).unwrap();
+            assert_eq!(payload["uid"], "100000001");
+            assert_eq!(payload["region"], "cn_gf01");
+            return Ok(success(json!({"success":0})));
+        }
+        assert!(req.body.is_none());
+        assert!(req.path.ends_with("&region=cn_gf01&uid=100000001"));
+        Ok(success(json!({
+            "region":"", "today":"2026-12-22", "is_sign":calls == 3,
+            "total_sign_day": if calls == 3 {4} else {3}
+        })))
+    });
+    assert_eq!(
+        result,
+        Ok(Status {
+            signed: true,
+            days: 4,
+            today: Some(day())
+        })
+    );
+    assert_eq!(calls, 3);
+}
+
+#[test]
+fn optional_role_fields_are_checked_independently() {
+    let client = CheckIn::new(Game::Genshin, "100000001", "cn_gf01", COOKIE).unwrap();
+    for (uid, region) in [
+        (json!(100000001), json!("cn_gf01")),
+        (json!("100000001"), json!("")),
+        (json!(""), json!("cn_gf01")),
+        (Value::Null, Value::Null),
+    ] {
+        let status = client
+            .status(|_| {
+                Ok(success(json!({
+                    "uid":uid, "region":region, "is_sign":false, "total_sign_day":3
+                })))
+            })
+            .unwrap();
+        assert!(!status.signed);
+        assert_eq!(status.days, 3);
+    }
+    for (uid, region) in [
+        (json!("100000002"), json!("")),
+        (json!(100000002), Value::Null),
+        (json!(""), json!("cn_qd01")),
+        (json!("100000001"), json!("os_asia")),
+        (json!(false), json!("cn_gf01")),
+        (json!("100000001"), json!([])),
+    ] {
+        let result = client.sign(day(), |req| {
+            assert!(req.body.is_none());
+            Ok(success(
+                json!({"uid":uid, "region":region, "is_sign":false, "total_sign_day":3}),
+            ))
+        });
+        assert_eq!(result, Err(Error::Role));
+    }
+}
+
+#[test]
 fn invalid_roles_mixed_identity_and_expired_dates_never_submit() {
     assert!(CheckIn::new(Game::StarRail, "123&uid=456", "prod_gf_cn", COOKIE).is_err());
     assert!(CheckIn::new(Game::Zenless, "123", "prod_gf_us", COOKIE).is_err());

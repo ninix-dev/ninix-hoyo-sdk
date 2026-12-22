@@ -232,10 +232,12 @@ impl<'a> CheckIn<'a> {
             a.base, a.id, self.region, self.uid
         );
         let data = a.request(&mut send, &path, Some(&self.cookie), None)?;
-        if data
-            .get("uid")
+        // 签到状态可能用空字符串或 null 表示未回传角色字段。
+        // 只核对实际回传的值，提交仍使用构造时校验过的 UID 和区服。
+        let reported = |key: &str| data.get(key).filter(|v| !v.is_null() && *v != "");
+        if reported("uid")
             .is_some_and(|v| v != self.uid && v.as_u64().is_none_or(|n| n.to_string() != self.uid))
-            || data.get("region").is_some_and(|v| v != self.region)
+            || reported("region").is_some_and(|v| v != self.region)
         {
             return Err(Error::Role);
         }
