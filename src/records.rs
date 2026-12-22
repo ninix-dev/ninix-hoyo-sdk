@@ -144,6 +144,11 @@ pub struct Session {
 }
 
 impl Session {
+    /// 网页活动只使用账号会话。设备字段由战绩客户端单独管理。
+    pub(crate) fn web_cookie(&self) -> Result<String, Error> {
+        Ok(RecordSession::parse(&self.records)?.cookie)
+    }
+
     pub fn parse(cookie: &str) -> Result<Self, Error> {
         validate_cookie(cookie)?;
         let mut values = std::collections::BTreeMap::new();
@@ -299,7 +304,7 @@ pub struct Role {
     pub level: String,
 }
 
-fn validate_role(uid: &str, region: &str) -> Result<(), Error> {
+pub(crate) fn validate_role(uid: &str, region: &str) -> Result<(), Error> {
     if (1..=20).contains(&uid.len())
         && uid.bytes().all(|b| b.is_ascii_digit())
         && (1..=32).contains(&region.len())

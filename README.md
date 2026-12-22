@@ -86,6 +86,7 @@ async fn update(exe: &Path, previous: Option<&Log>) -> Result<Log, Error> {
 | `gacha` | 无 | `cache::Watcher` 轮询本地历史页，`Pager` 分页并核对 UID |
 | `gacha::Client` | `http` | `from_install` 全量查询，`sync_with_progress` 报告卡池和页码 |
 | `records` | `uigf` | `roles` 查询绑定角色，`record` 查询战绩，`notes::DailyNote` 解析便笺 |
+| `checkin` | `uigf` | `calendar` 读取国服公开奖励，`CheckIn::status` 查询角色进度，`CheckIn::sign` 手动签到 |
 | `catalog` | 无 | `launcher` 读取首页内容，`icons` 获取公开图鉴 |
 | `ledger` | 无 | `Session::uid` 确认账号，`Session::load` 查询流水，`next_cursor` 续页 |
 | `launch` | 无 | `Session::authorize` 通过独立的 HTTPS POST 回调获取一次性启动参数 |
@@ -94,6 +95,8 @@ async fn update(exe: &Path, previous: Option<&Log>) -> Result<Log, Error> {
 在 SDK 仓库运行 `cargo doc --locked --no-deps --open` 查看 API 文档。参考[离线增量同步](https://github.com/ninix-dev/ninix-hoyo-sdk/blob/main/examples/offline.rs)和[创建启动器客户端](https://github.com/ninix-dev/ninix-hoyo-sdk/blob/main/examples/clients.rs)两个可运行示例。
 
 ### 接入应用的网络层
+
+国服签到单独接收发送 `checkin::Request` 的回调。使用 HTTPS，禁用自动重定向、自动附加 Cookie 和写请求重试。仅在用户确认角色并主动签到后调用 `sign`，传入北京时间的日期。遇到验证时引导用户访问 `checkin::official_page`，返回后通过 `status` 确认。
 
 - 实现 `Transport` 时设置超时和响应大小上限，禁用重定向及自动附加的 Cookie。用 `checked_get` 校验战绩、历史、流水、图鉴和头像请求。启动器首页单独使用公开传输。
 - 手动分页时，每次调用 `Pager::fetch_next` 前按 `Pager::delay` 等待并检查取消状态。全部完成后用 `finish` 取回结果。

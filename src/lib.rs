@@ -3,6 +3,8 @@
 #![cfg_attr(all(feature = "http", feature = "uigf"), doc = include_str!("../README.md"))]
 
 pub mod catalog;
+#[cfg(feature = "uigf")]
+pub mod checkin;
 pub mod gacha;
 pub mod launch;
 pub mod ledger;
